@@ -25,6 +25,76 @@ const muscleColors: Record<Exercise['muscle'], string> = {
   Legs: '#54c6b1',
 }
 
+function ExerciseIllustration({ exercise }: { exercise: Exercise }) {
+  const accent = muscleColors[exercise.muscle]
+  const name = exercise.name
+  if (name.includes('Pull-up') || name.includes('Chin-up') || name.includes('Australian Row') || name.includes('Curl') || name.includes('Hanging')) {
+    const hanging = name.includes('Hanging') || name.includes('Pull') || name.includes('Chin')
+    return (
+      <svg className="exercise-illustration" viewBox="0 0 240 150" role="img" aria-label={`Technique illustration for ${name}`}>
+        <rect x="20" y="18" width="200" height="6" rx="3" fill="#454852" />
+        <circle cx="120" cy={hanging ? 48 : 54} r="10" fill="#f5f2eb" />
+        {hanging ? (
+          <>
+            <path d="M120 58 L120 98" stroke="#f5f2eb" strokeWidth="12" strokeLinecap="round" />
+            <path d="M120 72 L92 30 M120 72 L148 30" stroke="#f5f2eb" strokeWidth="8" strokeLinecap="round" />
+            <path d="M120 98 L88 138 M120 98 L152 138" stroke={accent} strokeWidth="10" strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            <path d="M120 64 L120 95" stroke="#f5f2eb" strokeWidth="12" strokeLinecap="round" />
+            <path d="M120 70 L70 24 M120 70 L170 24" stroke="#f5f2eb" strokeWidth="8" strokeLinecap="round" />
+            <path d="M120 95 L75 128 M120 95 L165 128" stroke={accent} strokeWidth="10" strokeLinecap="round" />
+            <line x1="30" y1="132" x2="210" y2="132" stroke="#454852" strokeWidth="5" strokeLinecap="round" />
+          </>
+        )}
+      </svg>
+    )
+  }
+  if (name.includes('Squat') || name.includes('Lunge')) {
+    return (
+      <svg className="exercise-illustration" viewBox="0 0 240 150" role="img" aria-label={`Technique illustration for ${name}`}>
+        <circle cx="120" cy="28" r="10" fill="#f5f2eb" />
+        <path d="M120 38 L120 82" stroke="#f5f2eb" strokeWidth="12" strokeLinecap="round" />
+        <path d="M120 82 L82 112" stroke={accent} strokeWidth="12" strokeLinecap="round" />
+        <path d="M120 82 L158 112" stroke={accent} strokeWidth="12" strokeLinecap="round" />
+        <path d="M82 112 L64 132 M158 112 L176 132" stroke="#f5f2eb" strokeWidth="9" strokeLinecap="round" />
+        <line x1="36" y1="136" x2="204" y2="136" stroke="#454852" strokeWidth="5" strokeLinecap="round" />
+        {name.includes('Pistol') && <path d="M120 82 L190 118" stroke="#f5f2eb" strokeWidth="7" strokeLinecap="round" />}
+      </svg>
+    )
+  }
+  if (name.includes('Plank')) {
+    return (
+      <svg className="exercise-illustration" viewBox="0 0 240 150" role="img" aria-label={`Technique illustration for ${name}`}>
+        <circle cx="52" cy="72" r="10" fill="#f5f2eb" />
+        <path d="M62 82 L132 106 L190 106" stroke="#f5f2eb" strokeWidth="13" strokeLinecap="round" />
+        <path d="M132 106 L112 132 M190 106 L210 132" stroke={accent} strokeWidth="10" strokeLinecap="round" />
+        <line x1="28" y1="136" x2="220" y2="136" stroke="#454852" strokeWidth="5" strokeLinecap="round" />
+      </svg>
+    )
+  }
+  return (
+    <svg className="exercise-illustration" viewBox="0 0 240 150" role="img" aria-label={`Technique illustration for ${name}`}>
+      <circle cx="120" cy="30" r="10" fill="#f5f2eb" />
+      {name.includes('Pike') ? (
+        <>
+          <path d="M120 40 L120 78 L64 122" stroke="#f5f2eb" strokeWidth="12" strokeLinecap="round" />
+          <path d="M120 78 L176 122" stroke={accent} strokeWidth="12" strokeLinecap="round" />
+          <path d="M120 40 L82 62 M120 40 L158 62" stroke="#f5f2eb" strokeWidth="8" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <path d="M120 40 L120 74 L176 96" stroke="#f5f2eb" strokeWidth="12" strokeLinecap="round" />
+          <path d="M120 74 L64 96" stroke={accent} strokeWidth="12" strokeLinecap="round" />
+          <path d="M64 96 L54 130 M176 96 L186 130" stroke="#f5f2eb" strokeWidth="9" strokeLinecap="round" />
+        </>
+      )}
+      <line x1="28" y1="134" x2="212" y2="134" stroke="#454852" strokeWidth="5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function MuscleMap({ active }: { active: Exercise['muscle'][] }) {
   const fill = (muscle: Exercise['muscle']) => active.includes(muscle) ? muscleColors[muscle] : '#30323a'
   return (
@@ -171,7 +241,15 @@ function App() {
                     </div>
                     <div className="plan-exercises">
                       {plan.exercises.map((exerciseName) => (
-                        <span key={exerciseName}>{exerciseName}</span>
+                        <button
+                          key={exerciseName}
+                          onClick={() => {
+                            const exercise = exercises.find((item) => item.name === exerciseName)
+                            if (exercise) setSelectedExercise(exercise)
+                          }}
+                        >
+                          {exerciseName}
+                        </button>
                       ))}
                     </div>
                   </article>
@@ -251,7 +329,7 @@ function App() {
                   key={exercise.id}
                   onClick={() => setSelectedExercise(exercise)}
                 >
-                  <span className="muscle-dot" style={{ background: muscleColors[exercise.muscle] }} />
+                  <span className="exercise-thumb"><ExerciseIllustration exercise={exercise} /></span>
                   <span><strong>{exercise.name}</strong><small>{exercise.muscle} · {exercise.equipment}</small></span>
                   <ChevronRight size={18} />
                 </button>
@@ -300,6 +378,15 @@ function App() {
             <div className="sheet-head">
               <div><p className="eyebrow">{selectedExercise.muscle}</p><h2>{selectedExercise.name}</h2></div>
               <button onClick={() => setSelectedExercise(null)} aria-label="Close"><X size={20} /></button>
+            </div>
+            <div className="technique-panel">
+              <ExerciseIllustration exercise={selectedExercise} />
+              <div className="technique-cues">
+                <strong>Technique cues</strong>
+                <ol>
+                  {(selectedExercise.cues ?? []).map((cue) => <li key={cue}>{cue}</li>)}
+                </ol>
+              </div>
             </div>
             <div className="set-fields">
               <label>Reps<input type="number" value={sets.reps} onChange={(event) => setSets({ ...sets, reps: event.target.value })} /></label>
