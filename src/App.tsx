@@ -49,6 +49,24 @@ function formatDate(date: string) {
   return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(date))
 }
 
+const workoutPlans = [
+  {
+    name: 'Push',
+    muscles: ['Chest', 'Shoulders', 'Arms'],
+    exercises: ['Push-up', 'Diamond Push-up', 'Pike Push-up'],
+  },
+  {
+    name: 'Pull',
+    muscles: ['Back', 'Arms'],
+    exercises: ['Pull-up', 'Chin-up', 'Australian Row'],
+  },
+  {
+    name: 'Legs & Core',
+    muscles: ['Legs', 'Core'],
+    exercises: ['Squat', 'Reverse Lunge', 'Plank'],
+  },
+]
+
 function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'history' | 'exercises'>('home')
   const [query, setQuery] = useState('')
@@ -119,13 +137,45 @@ function App() {
                 <span className="status-dot" />
                 <p className="card-label">TODAY'S PROGRAM</p>
                 <h2>Full Body</h2>
-                <p className="exercise-count">Calisthenics · 8 sets</p>
+                <p className="exercise-count">Calisthenics · 6 exercises</p>
                 <button className="start-button" onClick={() => setShowWorkout(true)}>
                   <Dumbbell size={18} /> Start workout
                 </button>
               </div>
               <div className="hero-map">
                 <MuscleMap active={['Chest', 'Back', 'Shoulders', 'Arms']} />
+              </div>
+            </section>
+
+            <section className="workout-programs">
+              <div className="section-header">
+                <h2>Workout plans</h2>
+                <button onClick={() => setActiveTab('exercises')}>All exercises <ChevronRight size={16} /></button>
+              </div>
+              <div className="plan-list">
+                {workoutPlans.map((plan) => (
+                  <article className="plan-card" key={plan.name}>
+                    <div className="plan-heading">
+                      <strong>{plan.name}</strong>
+                      <span>{plan.exercises.length} exercises</span>
+                    </div>
+                    <div className="plan-muscles">
+                      {plan.muscles.map((muscle) => (
+                        <span
+                          key={muscle}
+                          style={{ background: `${muscleColors[muscle as Exercise['muscle']]}22`, color: muscleColors[muscle as Exercise['muscle']] }}
+                        >
+                          {muscle}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="plan-exercises">
+                      {plan.exercises.map((exerciseName) => (
+                        <span key={exerciseName}>{exerciseName}</span>
+                      ))}
+                    </div>
+                  </article>
+                ))}
               </div>
             </section>
 
@@ -173,6 +223,13 @@ function App() {
                   <div className="history-date"><CalendarDays size={18} /><span>{formatDate(workout.date)}</span></div>
                   <h2>{workout.name}</h2>
                   <p><Timer size={15} /> {workout.durationMinutes} min · {workout.sets.length} sets</p>
+                  <div className="history-muscles">
+                    {Array.from(new Set(workout.sets.map((set) =>
+                      exercises.find((exercise) => exercise.id === set.exerciseId)?.muscle,
+                    ).filter((muscle): muscle is Exercise['muscle'] => Boolean(muscle)))).map((muscle) => (
+                      <span key={muscle}>{muscle}</span>
+                    ))}
+                  </div>
                 </article>
               ))}
             </div>
