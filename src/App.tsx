@@ -3,7 +3,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import {
   Activity,
   CalendarDays,
+  Check,
   ChevronRight,
+  Clock3,
   Dumbbell,
   Flame,
   Plus,
@@ -13,7 +15,7 @@ import {
   User,
   X,
 } from 'lucide-react'
-import { db, seedDatabase, type Exercise } from './db'
+import { db, seedDatabase, type Exercise, type WorkoutSet } from './db'
 import './App.css'
 
 const muscleColors: Record<Exercise['muscle'], string> = {
@@ -23,6 +25,64 @@ const muscleColors: Record<Exercise['muscle'], string> = {
   Arms: '#65b6e8',
   Core: '#d58ad8',
   Legs: '#54c6b1',
+}
+
+type ActiveWorkout = {
+  name: string
+  startedAt: string
+  sets: WorkoutSet[]
+}
+
+const activeWorkoutStorageKey = 'opengym-active-workout'
+
+function getStoredActiveWorkout(): ActiveWorkout | null {
+  try {
+    const stored = localStorage.getItem(activeWorkoutStorageKey)
+    if (!stored) return null
+    const parsed: unknown = JSON.parse(stored)
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      'name' in parsed &&
+      typeof parsed.name === 'string' &&
+      'startedAt' in parsed &&
+      typeof parsed.startedAt === 'string' &&
+      Number.isFinite(Date.parse(parsed.startedAt)) &&
+      'sets' in parsed &&
+      Array.isArray(parsed.sets)
+    ) return parsed as ActiveWorkout
+    localStorage.removeItem(activeWorkoutStorageKey)
+    return null
+  } catch {
+    return null
+  }
+}
+
+function formatElapsed(seconds: number) {
+  const minutes = Math.floor(seconds / 60)
+  return `${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+function getDayKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function getWorkoutStreak(workouts: { date: string }[]) {
+  const days = new Set(workouts.map((workout) => getDayKey(new Date(workout.date))))
+  const today = new Date()
+  const todayKey = getDayKey(today)
+  if (!days.has(todayKey)) today.setDate(today.getDate() - 1)
+
+  let streak = 0
+  while (days.has(getDayKey(today))) {
+    streak += 1
+    today.setDate(today.getDate() - 1)
+  }
+  return streak
+}
+
+function suggestedRounds(muscle: Exercise['muscle']) {
+  return ['Chest', 'Back', 'Legs'].includes(muscle) ? 5 : 3
 }
 
 function ExerciseIllustration({ exercise }: { exercise: Exercise }) {
@@ -115,6 +175,49 @@ function MuscleMap({ active }: { active: Exercise['muscle'][] }) {
   )
 }
 
+function DetailedMuscleMap({ exercise }: { exercise: Exercise }) {
+  const color = (...terms: string[]) => (exercise.targets ?? []).some((target) =>
+    terms.some((term) => target.toLowerCase().includes(term)),
+  ) ? muscleColors[exercise.muscle] : '#343740'
+  return (
+    <div className="detailed-map">
+      <svg viewBox="0 0 300 230" role="img" aria-label={`${exercise.name} targets ${exercise.targets?.join(', ')}`}>
+        <g transform="translate(22 4)">
+          <text x="54" y="12" textAnchor="middle" className="map-view-label">FRONT</text>
+          <circle cx="54" cy="33" r="13" fill="#343740" />
+          <path d="M39 52 Q54 45 69 52 L73 91 L54 101 L35 91Z" fill={color('chest')} />
+          <path d="M39 54 L24 61 L15 88 L27 96 L38 81Z" fill={color('delt', 'shoulder')} />
+          <path d="M69 54 L84 61 L93 88 L81 96 L70 81Z" fill={color('delt', 'shoulder')} />
+          <path d="M35 92 L54 101 L73 92 L69 131 L54 137 L39 131Z" fill={color('abs', 'core', 'oblique', 'hip flexor')} />
+          <path d="M39 132 L54 137 L69 132 L66 166 L54 171 L42 166Z" fill={color('quad')} />
+          <path d="M42 166 L54 171 L52 211 L41 211Z" fill={color('calf')} />
+          <path d="M66 166 L54 171 L56 211 L67 211Z" fill={color('calf')} />
+          <path d="M22 93 L16 126 L25 128 L34 99Z" fill={color('bicep', 'forearm')} />
+          <path d="M86 93 L92 126 L83 128 L74 99Z" fill={color('bicep', 'forearm')} />
+        </g>
+        <g transform="translate(168 4)">
+          <text x="54" y="12" textAnchor="middle" className="map-view-label">BACK</text>
+          <circle cx="54" cy="33" r="13" fill="#343740" />
+          <path d="M39 52 Q54 45 69 52 L74 91 L54 103 L34 91Z" fill={color('upper back', 'mid back')} />
+          <path d="M39 54 L24 61 L15 88 L27 96 L38 81Z" fill={color('rear delt')} />
+          <path d="M69 54 L84 61 L93 88 L81 96 L70 81Z" fill={color('rear delt')} />
+          <path d="M36 88 L54 101 L72 88 L67 130 L54 139 L41 130Z" fill={color('lat')} />
+          <path d="M41 131 L54 139 L67 131 L66 166 L54 172 L42 166Z" fill={color('glute')} />
+          <path d="M42 166 L54 172 L52 211 L41 211Z" fill={color('hamstring')} />
+          <path d="M66 166 L54 172 L56 211 L67 211Z" fill={color('hamstring')} />
+          <path d="M22 93 L16 126 L25 128 L34 99Z" fill={color('tricep')} />
+          <path d="M86 93 L92 126 L83 128 L74 99Z" fill={color('tricep')} />
+        </g>
+      </svg>
+      <div className="target-tags">
+        {(exercise.targets ?? []).map((target) => (
+          <span key={target} style={{ borderColor: `${muscleColors[exercise.muscle]}70`, color: muscleColors[exercise.muscle] }}>{target}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function formatDate(date: string) {
   return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(date))
 }
@@ -140,13 +243,29 @@ const workoutPlans = [
 function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'history' | 'exercises'>('home')
   const [query, setQuery] = useState('')
-  const [showWorkout, setShowWorkout] = useState(false)
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null)
-  const [workoutName, setWorkoutName] = useState('Full Body')
-  const [sets, setSets] = useState({ reps: '10', seconds: '60' })
+  const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(getStoredActiveWorkout)
+  const [sets, setSets] = useState({ reps: '10', seconds: '' })
+  const [now, setNow] = useState(0)
+  const [dayLabel, setDayLabel] = useState('')
 
   useEffect(() => {
     seedDatabase()
+  }, [])
+
+  useEffect(() => {
+    if (activeWorkout) localStorage.setItem(activeWorkoutStorageKey, JSON.stringify(activeWorkout))
+    else localStorage.removeItem(activeWorkoutStorageKey)
+  }, [activeWorkout])
+
+  useEffect(() => {
+    const updateTime = () => {
+      setNow(Date.now())
+      setDayLabel(new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()).toUpperCase())
+    }
+    updateTime()
+    const timer = window.setInterval(updateTime, 1000)
+    return () => window.clearInterval(timer)
   }, [])
 
   const exercises = useLiveQuery(() => db.exercises.toArray()) ?? []
@@ -161,24 +280,63 @@ function App() {
     0,
   )
 
-  async function startOrSaveWorkout(exercise: Exercise) {
-    await db.workouts.add({
-      name: workoutName,
-      date: new Date().toISOString(),
-      durationMinutes: 42,
-      sets: [{
+  const elapsedSeconds = activeWorkout
+    ? Math.max(0, Math.floor((now - new Date(activeWorkout.startedAt).getTime()) / 1000))
+    : 0
+  const canFinishWorkout = elapsedSeconds >= 30 * 60 && Boolean(activeWorkout?.sets.length)
+  const dayStreak = getWorkoutStreak(workouts)
+
+  function startWorkout(name: string) {
+    if (activeWorkout) return
+    setActiveWorkout({ name, startedAt: new Date().toISOString(), sets: [] })
+  }
+
+  function openExercise(exercise: Exercise) {
+    setSets(exercise.name === 'Plank' ? { reps: '', seconds: '60' } : { reps: '10', seconds: '' })
+    setSelectedExercise(exercise)
+  }
+
+  async function addWorkoutSet(exercise: Exercise) {
+    if (!activeWorkout) return
+    const reps = Number(sets.reps)
+    const seconds = Number(sets.seconds)
+    if (!Number.isFinite(reps) || reps < 0 || !Number.isFinite(seconds) || seconds < 0 || (reps === 0 && seconds === 0)) return
+
+    const exerciseSets = activeWorkout.sets.filter((set) => set.exerciseId === exercise.id)
+    if (exerciseSets.length >= suggestedRounds(exercise.muscle)) return
+    setActiveWorkout({
+      ...activeWorkout,
+      sets: [...activeWorkout.sets, {
         exerciseId: exercise.id,
-        reps: Number(sets.reps) || 0,
-        seconds: Number(sets.seconds) || 0,
+        reps,
+        seconds,
         completed: true,
       }],
     })
     await db.exercises.update(exercise.id, {
-      lastReps: Number(sets.reps) || undefined,
-      lastSeconds: Number(sets.seconds) || undefined,
+      lastReps: reps || undefined,
+      lastSeconds: seconds || undefined,
     })
-    setShowWorkout(false)
     setSelectedExercise(null)
+    setSets({ reps: '10', seconds: '' })
+  }
+
+  async function finishWorkout() {
+    if (!activeWorkout || !canFinishWorkout) return
+    await db.workouts.add({
+      name: activeWorkout.name,
+      date: new Date().toISOString(),
+      durationMinutes: Math.floor(elapsedSeconds / 60),
+      sets: activeWorkout.sets,
+    })
+    setActiveWorkout(null)
+  }
+
+  function discardWorkout() {
+    if (!activeWorkout) return
+    if (window.confirm('Discard this workout? It will not count toward your history or streak.')) {
+      setActiveWorkout(null)
+    }
   }
 
   return (
@@ -194,10 +352,14 @@ function App() {
           <>
             <section className="welcome">
               <div>
-                <p className="eyebrow">MONDAY, DECEMBER 1</p>
+                <p className="eyebrow">{dayLabel}</p>
                 <h1>Ready to train?</h1>
               </div>
-              <button className="round-add" onClick={() => setShowWorkout(true)} aria-label="Start workout">
+              <button
+                className="round-add"
+                onClick={() => activeWorkout ? setActiveTab('exercises') : startWorkout('Full Body')}
+                aria-label={activeWorkout ? 'Add exercise' : 'Start workout'}
+              >
                 <Plus size={24} />
               </button>
             </section>
@@ -205,12 +367,27 @@ function App() {
             <section className="hero-card">
               <div className="hero-copy">
                 <span className="status-dot" />
-                <p className="card-label">TODAY'S PROGRAM</p>
-                <h2>Full Body</h2>
-                <p className="exercise-count">Calisthenics · 6 exercises</p>
-                <button className="start-button" onClick={() => setShowWorkout(true)}>
-                  <Dumbbell size={18} /> Start workout
-                </button>
+                <p className="card-label">{activeWorkout ? 'WORKOUT IN PROGRESS' : "TODAY'S PROGRAM"}</p>
+                <h2>{activeWorkout?.name ?? 'Full Body'}</h2>
+                {activeWorkout ? (
+                  <>
+                    <p className="exercise-count"><Clock3 size={15} /> {formatElapsed(elapsedSeconds)} elapsed · {activeWorkout.sets.length} rounds logged</p>
+                    <button className="start-button" onClick={() => setActiveTab('exercises')}>
+                      <Plus size={18} /> Add exercise
+                    </button>
+                    <button className="finish-button" disabled={!canFinishWorkout} onClick={finishWorkout}>
+                      <Check size={17} /> {canFinishWorkout ? 'Finish workout' : `Finish in ${formatElapsed(30 * 60 - elapsedSeconds)}`}
+                    </button>
+                    <button className="discard-button" onClick={discardWorkout}>Discard</button>
+                  </>
+                ) : (
+                  <>
+                    <p className="exercise-count">30 min minimum · log 3–5 rounds per muscle</p>
+                    <button className="start-button" onClick={() => startWorkout('Full Body')}>
+                      <Dumbbell size={18} /> Start workout
+                    </button>
+                  </>
+                )}
               </div>
               <div className="hero-map">
                 <MuscleMap active={['Chest', 'Back', 'Shoulders', 'Arms']} />
@@ -241,17 +418,18 @@ function App() {
                     </div>
                     <div className="plan-exercises">
                       {plan.exercises.map((exerciseName) => (
-                        <button
-                          key={exerciseName}
-                          onClick={() => {
+                        <div className="plan-exercise" key={exerciseName}>
+                          <button onClick={() => {
                             const exercise = exercises.find((item) => item.name === exerciseName)
-                            if (exercise) setSelectedExercise(exercise)
-                          }}
-                        >
-                          {exerciseName}
-                        </button>
+                            if (exercise) openExercise(exercise)
+                          }}>{exerciseName}</button>
+                          <small>{exercises.find((item) => item.name === exerciseName)?.targets?.join(' · ')}</small>
+                        </div>
                       ))}
                     </div>
+                    <button className="plan-start" disabled={Boolean(activeWorkout)} onClick={() => startWorkout(plan.name)}>
+                      <Dumbbell size={14} /> {activeWorkout ? 'Workout in progress' : `Start ${plan.name}`}
+                    </button>
                   </article>
                 ))}
               </div>
@@ -260,7 +438,7 @@ function App() {
             <section className="stats-grid">
               <div className="stat-card">
                 <div className="stat-icon orange"><Flame size={18} /></div>
-                <div><strong>{workouts.length ? 4 : 0}</strong><span>Day streak</span></div>
+                <div><strong>{dayStreak}</strong><span>Day streak</span></div>
               </div>
               <div className="stat-card">
                 <div className="stat-icon green"><Trophy size={18} /></div>
@@ -303,9 +481,16 @@ function App() {
                   <p><Timer size={15} /> {workout.durationMinutes} min · {workout.sets.length} sets</p>
                   <div className="history-muscles">
                     {Array.from(new Set(workout.sets.map((set) =>
-                      exercises.find((exercise) => exercise.id === set.exerciseId)?.muscle,
-                    ).filter((muscle): muscle is Exercise['muscle'] => Boolean(muscle)))).map((muscle) => (
-                      <span key={muscle}>{muscle}</span>
+                      exercises.find((exercise) => exercise.id === set.exerciseId)?.targets ?? [],
+                    ).flat())).map((target) => (
+                      <span key={target}>{target}</span>
+                    ))}
+                  </div>
+                  <div className="history-rounds">
+                    {workout.sets.map((set, index) => (
+                      <span key={`${set.exerciseId}-${index}`}>
+                        {exercises.find((exercise) => exercise.id === set.exerciseId)?.name}: {set.reps > 0 ? `${set.reps} reps` : `${set.seconds}s hold`}
+                      </span>
                     ))}
                   </div>
                 </article>
@@ -327,10 +512,10 @@ function App() {
                 <button
                   className="exercise-row"
                   key={exercise.id}
-                  onClick={() => setSelectedExercise(exercise)}
+                  onClick={() => openExercise(exercise)}
                 >
                   <span className="exercise-thumb"><ExerciseIllustration exercise={exercise} /></span>
-                  <span><strong>{exercise.name}</strong><small>{exercise.muscle} · {exercise.equipment}</small></span>
+                  <span><strong>{exercise.name}</strong><small>{exercise.targets?.join(' · ')}</small></span>
                   <ChevronRight size={18} />
                 </button>
               ))}
@@ -351,36 +536,16 @@ function App() {
         </button>
       </nav>
 
-      {showWorkout && (
-        <div className="sheet-backdrop" onMouseDown={() => setShowWorkout(false)}>
-          <section className="workout-sheet" onMouseDown={(event) => event.stopPropagation()}>
-            <div className="sheet-head">
-              <div><p className="eyebrow">NEW SESSION</p><h2>Start workout</h2></div>
-              <button onClick={() => setShowWorkout(false)} aria-label="Close"><X size={20} /></button>
-            </div>
-            <label>Workout name<input value={workoutName} onChange={(event) => setWorkoutName(event.target.value)} /></label>
-            <p className="sheet-label">Choose an exercise</p>
-            <div className="quick-exercises">
-              {exercises.slice(0, 6).map((exercise) => (
-                <button key={exercise.id} onClick={() => setSelectedExercise(exercise)}>
-                  <span className="muscle-dot" style={{ background: muscleColors[exercise.muscle] }} />
-                  {exercise.name}
-                </button>
-              ))}
-            </div>
-          </section>
-        </div>
-      )}
-
       {selectedExercise && (
         <div className="sheet-backdrop" onMouseDown={() => setSelectedExercise(null)}>
           <section className="workout-sheet" onMouseDown={(event) => event.stopPropagation()}>
             <div className="sheet-head">
-              <div><p className="eyebrow">{selectedExercise.muscle}</p><h2>{selectedExercise.name}</h2></div>
+              <div><p className="eyebrow">{selectedExercise.muscle} · {selectedExercise.equipment}</p><h2>{selectedExercise.name}</h2></div>
               <button onClick={() => setSelectedExercise(null)} aria-label="Close"><X size={20} /></button>
             </div>
             <div className="technique-panel">
               <ExerciseIllustration exercise={selectedExercise} />
+              <DetailedMuscleMap exercise={selectedExercise} />
               <div className="technique-cues">
                 <strong>Technique cues</strong>
                 <ol>
@@ -388,13 +553,28 @@ function App() {
                 </ol>
               </div>
             </div>
-            <div className="set-fields">
-              <label>Reps<input type="number" value={sets.reps} onChange={(event) => setSets({ ...sets, reps: event.target.value })} /></label>
-              <label>Hold seconds (optional)<input type="number" value={sets.seconds} onChange={(event) => setSets({ ...sets, seconds: event.target.value })} /></label>
-            </div>
-            <button className="start-button wide" onClick={() => startOrSaveWorkout(selectedExercise)}>
-              Complete set
-            </button>
+            {activeWorkout ? (
+              <>
+                <p className="round-hint">
+                  Drop-set rounds: {activeWorkout.sets.filter((set) => set.exerciseId === selectedExercise.id).length} / {suggestedRounds(selectedExercise.muscle)} suggested
+                </p>
+                <div className="set-fields">
+                  <label>Reps<input min="0" type="number" value={sets.reps} onChange={(event) => setSets({ ...sets, reps: event.target.value })} /></label>
+                  <label>Hold seconds (optional)<input min="0" type="number" value={sets.seconds} onChange={(event) => setSets({ ...sets, seconds: event.target.value })} /></label>
+                </div>
+                <button
+                  className="start-button wide"
+                  disabled={activeWorkout.sets.filter((set) => set.exerciseId === selectedExercise.id).length >= suggestedRounds(selectedExercise.muscle)}
+                  onClick={() => addWorkoutSet(selectedExercise)}
+                >
+                  <Plus size={18} /> Add dropset round
+                </button>
+              </>
+            ) : (
+              <button className="start-button wide" onClick={() => startWorkout(`${selectedExercise.name} workout`)}>
+                <Dumbbell size={18} /> Start workout with this exercise
+              </button>
+            )}
           </section>
         </div>
       )}
