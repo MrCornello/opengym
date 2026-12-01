@@ -6,7 +6,7 @@ OpenGym is an open-source, self-hostable workout tracker with an iPhone-friendly
 
 - Mobile-first workout dashboard
 - Exercise library with muscle groups and equipment
-- Workout history and set logging
+- Workout history and bodyweight set logging
 - Muscle activity visualization
 - Local browser database with IndexedDB
 - Installable PWA with offline caching

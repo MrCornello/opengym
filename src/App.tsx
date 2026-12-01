@@ -54,8 +54,8 @@ function App() {
   const [query, setQuery] = useState('')
   const [showWorkout, setShowWorkout] = useState(false)
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null)
-  const [workoutName, setWorkoutName] = useState('Upper Body')
-  const [sets, setSets] = useState({ weight: '80', reps: '8' })
+  const [workoutName, setWorkoutName] = useState('Full Body')
+  const [sets, setSets] = useState({ reps: '10', seconds: '60' })
 
   useEffect(() => {
     seedDatabase()
@@ -69,7 +69,7 @@ function App() {
   )
 
   const volume = workouts.reduce(
-    (total, workout) => total + workout.sets.reduce((sum, set) => sum + set.weight * set.reps, 0),
+    (total, workout) => total + workout.sets.reduce((sum, set) => sum + set.reps, 0),
     0,
   )
 
@@ -80,14 +80,14 @@ function App() {
       durationMinutes: 42,
       sets: [{
         exerciseId: exercise.id,
-        weight: Number(sets.weight) || 0,
         reps: Number(sets.reps) || 0,
+        seconds: Number(sets.seconds) || 0,
         completed: true,
       }],
     })
     await db.exercises.update(exercise.id, {
-      lastWeight: Number(sets.weight) || undefined,
       lastReps: Number(sets.reps) || undefined,
+      lastSeconds: Number(sets.seconds) || undefined,
     })
     setShowWorkout(false)
     setSelectedExercise(null)
@@ -118,8 +118,8 @@ function App() {
               <div className="hero-copy">
                 <span className="status-dot" />
                 <p className="card-label">TODAY'S PROGRAM</p>
-                <h2>Upper Body</h2>
-                <p className="exercise-count">6 exercises · 8 sets</p>
+                <h2>Full Body</h2>
+                <p className="exercise-count">Calisthenics · 8 sets</p>
                 <button className="start-button" onClick={() => setShowWorkout(true)}>
                   <Dumbbell size={18} /> Start workout
                 </button>
@@ -136,7 +136,7 @@ function App() {
               </div>
               <div className="stat-card">
                 <div className="stat-icon green"><Trophy size={18} /></div>
-                <div><strong>{Math.round(volume / 1000)}k</strong><span>Kg volume</span></div>
+                <div><strong>{volume}</strong><span>Total reps</span></div>
               </div>
             </section>
 
@@ -245,8 +245,8 @@ function App() {
               <button onClick={() => setSelectedExercise(null)} aria-label="Close"><X size={20} /></button>
             </div>
             <div className="set-fields">
-              <label>Weight (kg)<input type="number" value={sets.weight} onChange={(event) => setSets({ ...sets, weight: event.target.value })} /></label>
               <label>Reps<input type="number" value={sets.reps} onChange={(event) => setSets({ ...sets, reps: event.target.value })} /></label>
+              <label>Hold seconds (optional)<input type="number" value={sets.seconds} onChange={(event) => setSets({ ...sets, seconds: event.target.value })} /></label>
             </div>
             <button className="start-button wide" onClick={() => startOrSaveWorkout(selectedExercise)}>
               Complete set
