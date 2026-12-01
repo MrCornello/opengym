@@ -8,6 +8,8 @@ import {
   Clock3,
   Dumbbell,
   Flame,
+  Pause,
+  Play,
   Plus,
   Search,
   Timer,
@@ -152,6 +154,221 @@ function ExerciseIllustration({ exercise }: { exercise: Exercise }) {
       )}
       <line x1="28" y1="134" x2="212" y2="134" stroke="#454852" strokeWidth="5" strokeLinecap="round" />
     </svg>
+  )
+}
+
+function ExerciseMotion({ exercise }: { exercise: Exercise }) {
+  const [playing, setPlaying] = useState(true)
+  const name = exercise.name.toLowerCase()
+  const kind = name.includes('plank') ? 'hold'
+    : name.includes('hanging leg') ? 'core'
+      : name.includes('squat') || name.includes('lunge') ? 'legs'
+        : name.includes('pike') ? 'pike'
+          : name.includes('dip') ? 'dip'
+            : name.includes('australian row') || name.includes('curl') ? 'row'
+              : name.includes('pull-up') || name.includes('chin-up') ? 'pull'
+                : 'push'
+  const highlight = muscleColors[exercise.muscle]
+  const movementHint = kind === 'push'
+    ? 'Keep a straight line from head to heels; lower your chest and press the floor away.'
+    : kind === 'pike'
+      ? 'Keep hips high; bend elbows to lower your head between your hands, then press up.'
+      : kind === 'pull'
+        ? 'Start from a controlled hang; pull your elbows down and avoid swinging.'
+        : kind === 'row'
+          ? 'Keep your body straight; pull your chest toward the bar and lower slowly.'
+          : kind === 'dip'
+            ? 'Keep shoulders down; bend your elbows to lower, then press back up.'
+            : kind === 'legs'
+              ? 'Keep your whole foot grounded; bend hips and knees under control.'
+              : kind === 'core'
+                ? 'Keep shoulders active; raise your knees without swinging your body.'
+                : 'Hold a straight line from head to heels and brace your core.'
+
+  return (
+    <section className={`motion-demo ${playing ? 'is-playing' : 'is-paused'}`}>
+      <div className="motion-toolbar">
+        <div>
+          <strong>Movement demo</strong>
+          <span>Schematic movement guide</span>
+        </div>
+        <button type="button" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause movement demo' : 'Play movement demo'}>
+          {playing ? <Pause size={17} /> : <Play size={17} />}
+          {playing ? 'Pause' : 'Play'}
+        </button>
+      </div>
+      <svg className={`motion-stage motion-${kind}`} viewBox="0 0 240 160" role="img" aria-label={`Animated movement demonstration for ${exercise.name}`}>
+        <line x1="20" y1="140" x2="220" y2="140" className="motion-floor" />
+        {(kind === 'pull' || kind === 'core') && <line x1="45" y1="20" x2="195" y2="20" className="motion-bar" />}
+        {kind === 'push' && (
+          <>
+            <g className="motion-pose pose-a">
+              <circle cx="42" cy="58" r="10" className="motion-head" />
+              <path d="M53 63 L143 82" className="motion-body" />
+              <ellipse cx="93" cy="72" rx="17" ry="7" fill={highlight} className="motion-target" />
+              <path d="M78 69 L96 100 L124 132 M83 70 L103 96 L130 132" className="motion-limbs" />
+              <path d="M143 82 L176 104 L205 112 M143 82 L177 102 L205 110" className="motion-limbs" />
+            </g>
+            <g className="motion-pose pose-b">
+              <circle cx="42" cy="70" r="10" className="motion-head" />
+              <path d="M53 75 L143 92" className="motion-body" />
+              <ellipse cx="93" cy="84" rx="17" ry="7" fill={highlight} className="motion-target" />
+              <path d="M78 81 L112 96 L124 132 M83 82 L116 100 L130 132" className="motion-limbs" />
+              <path d="M143 92 L176 108 L205 116 M143 92 L177 107 L205 114" className="motion-limbs" />
+            </g>
+          </>
+        )}
+        {kind === 'pike' && (
+          <>
+            <g className="motion-pose pose-a">
+              <circle cx="78" cy="111" r="10" className="motion-head" />
+              <path d="M88 106 L126 61 L163 43" className="motion-body" />
+              <path d="M97 97 L83 119 L74 136 M101 92 L91 118 L84 136" className="motion-limbs" />
+              <path d="M126 61 L164 74 L200 119 M126 61 L158 81 L185 124" className="motion-limbs" />
+              <ellipse cx="124" cy="64" rx="14" ry="9" fill={highlight} className="motion-target" />
+            </g>
+            <g className="motion-pose pose-b">
+              <circle cx="78" cy="121" r="10" className="motion-head" />
+              <path d="M88 116 L126 66 L163 43" className="motion-body" />
+              <path d="M97 107 L89 123 L74 136 M101 102 L97 122 L84 136" className="motion-limbs" />
+              <path d="M126 66 L164 74 L200 119 M126 66 L158 81 L185 124" className="motion-limbs" />
+              <ellipse cx="124" cy="69" rx="14" ry="9" fill={highlight} className="motion-target" />
+            </g>
+          </>
+        )}
+        {kind === 'pull' && (
+          <>
+            <g className="motion-pose pose-a">
+              <circle cx="120" cy="54" r="10" className="motion-head" />
+              <path d="M120 66 L120 104" className="motion-body" />
+              <path d="M120 72 L82 22 M120 72 L158 22" className="motion-limbs" />
+              <path d="M120 104 L99 132 M120 104 L141 132" className="motion-limbs" />
+              <path d="M112 73 Q120 67 128 73 L129 91 Q120 97 111 91Z" fill={highlight} className="motion-target" />
+            </g>
+            <g className="motion-pose pose-b">
+              <circle cx="120" cy="38" r="10" className="motion-head" />
+              <path d="M120 50 L120 91" className="motion-body" />
+              <path d="M120 58 L91 22 M120 58 L149 22" className="motion-limbs" />
+              <path d="M120 91 L99 126 M120 91 L141 126" className="motion-limbs" />
+              <path d="M112 59 Q120 53 128 59 L129 79 Q120 85 111 79Z" fill={highlight} className="motion-target" />
+            </g>
+          </>
+        )}
+        {(kind === 'row' || kind === 'dip') && (
+          <>
+            {kind === 'row' && <line x1="30" y1="24" x2="210" y2="24" className="motion-bar" />}
+            {kind === 'dip' && (
+              <>
+                <line x1="76" y1="68" x2="76" y2="138" className="motion-bar" />
+                <line x1="164" y1="68" x2="164" y2="138" className="motion-bar" />
+                <line x1="58" y1="68" x2="86" y2="68" className="motion-bar" />
+                <line x1="154" y1="68" x2="182" y2="68" className="motion-bar" />
+              </>
+            )}
+            <g className="motion-pose pose-a">
+              {kind === 'row' ? (
+                <>
+                  <circle cx="49" cy="60" r="10" className="motion-head" />
+                  <path d="M61 65 L137 82 L187 104" className="motion-body" />
+                  <path d="M88 71 L104 92 L120 24 M92 72 L109 94 L126 24" className="motion-limbs" />
+                  <path d="M137 82 L169 109 L203 124 M137 82 L172 108 L205 121" className="motion-limbs" />
+                  <ellipse cx="104" cy="76" rx="15" ry="8" fill={highlight} className="motion-target" />
+                </>
+              ) : (
+                <>
+                  <circle cx="120" cy="39" r="10" className="motion-head" />
+                  <path d="M120 51 L120 91" className="motion-body" />
+                  <path d="M112 58 L76 68 M128 58 L164 68" className="motion-limbs" />
+                  <path d="M120 91 L99 127 M120 91 L141 127" className="motion-limbs" />
+                  <ellipse cx="120" cy="67" rx="12" ry="16" fill={highlight} className="motion-target" />
+                </>
+              )}
+            </g>
+            <g className="motion-pose pose-b">
+              {kind === 'row' ? (
+                <>
+                  <circle cx="49" cy="47" r="10" className="motion-head" />
+                  <path d="M61 52 L137 68 L187 104" className="motion-body" />
+                  <path d="M88 58 L108 69 L120 24 M92 59 L113 72 L126 24" className="motion-limbs" />
+                  <path d="M137 68 L169 103 L203 124 M137 68 L172 102 L205 121" className="motion-limbs" />
+                  <ellipse cx="104" cy="62" rx="15" ry="8" fill={highlight} className="motion-target" />
+                </>
+              ) : (
+                <>
+                  <circle cx="120" cy="56" r="10" className="motion-head" />
+                  <path d="M120 68 L120 101" className="motion-body" />
+                  <path d="M112 73 L78 83 M128 73 L162 83" className="motion-limbs" />
+                  <path d="M120 101 L99 131 M120 101 L141 131" className="motion-limbs" />
+                  <ellipse cx="120" cy="81" rx="12" ry="16" fill={highlight} className="motion-target" />
+                </>
+              )}
+            </g>
+          </>
+        )}
+        {kind === 'legs' && (
+          <>
+            <g className="motion-pose pose-a">
+              <circle cx="120" cy="27" r="10" className="motion-head" />
+              <path d="M120 39 L120 78" className="motion-body" />
+              <path d="M120 78 L98 111 L96 137 M120 78 L143 111 L146 137" className="motion-limbs" />
+              <path d="M114 81 Q120 77 126 81 L126 105 Q120 111 114 105Z" fill={highlight} className="motion-target" />
+              <path d="M112 43 L80 64 M128 43 L160 64" className="motion-limbs" />
+            </g>
+            <g className="motion-pose pose-b">
+              <circle cx="120" cy="48" r="10" className="motion-head" />
+              <path d="M120 60 L120 87" className="motion-body" />
+              <path d="M120 87 L87 101 L91 137 M120 87 L155 101 L150 137" className="motion-limbs" />
+              <path d="M114 86 Q120 82 126 86 L126 105 Q120 111 114 105Z" fill={highlight} className="motion-target" />
+              <path d="M112 63 L83 78 M128 63 L157 78" className="motion-limbs" />
+            </g>
+          </>
+        )}
+        {(kind === 'hold' || kind === 'core') && (
+          <>
+            <g className="motion-pose pose-a">
+              {kind === 'hold' ? (
+                <>
+                  <circle cx="43" cy="74" r="10" className="motion-head" />
+                  <path d="M54 81 L126 105 L188 105" className="motion-body" />
+                  <path d="M126 105 L111 136 M188 105 L205 136" className="motion-limbs" />
+                  <ellipse cx="125" cy="98" rx="22" ry="7" fill={highlight} className="motion-target" />
+                </>
+              ) : (
+                <>
+                  <circle cx="120" cy="49" r="10" className="motion-head" />
+                  <path d="M120 61 L120 99" className="motion-body" />
+                  <path d="M120 72 L88 22 M120 72 L152 22" className="motion-limbs" />
+                  <path d="M120 99 L110 134 M120 99 L130 134" className="motion-limbs" />
+                  <ellipse cx="120" cy="81" rx="12" ry="14" fill={highlight} className="motion-target" />
+                </>
+              )}
+            </g>
+            <g className="motion-pose pose-b">
+              {kind === 'hold' ? (
+                <>
+                  <circle cx="43" cy="74" r="10" className="motion-head" />
+                  <path d="M54 81 L126 105 L188 105" className="motion-body" />
+                  <path d="M126 105 L111 136 M188 105 L205 136" className="motion-limbs" />
+                  <ellipse cx="125" cy="100" rx="22" ry="7" fill={highlight} className="motion-target" />
+                </>
+              ) : (
+                <>
+                  <circle cx="120" cy="42" r="10" className="motion-head" />
+                  <path d="M120 54 L120 91" className="motion-body" />
+                  <path d="M120 67 L88 22 M120 67 L152 22" className="motion-limbs" />
+                  <path d="M120 91 L100 105 L105 125 M120 91 L140 105 L135 125" className="motion-limbs" />
+                  <ellipse cx="120" cy="76" rx="12" ry="14" fill={highlight} className="motion-target" />
+                </>
+              )}
+            </g>
+          </>
+        )}
+      </svg>
+      <p className="motion-caption">
+        <span className="target-swatch" style={{ background: highlight }} />
+        {movementHint}
+      </p>
+    </section>
   )
 }
 
@@ -544,7 +761,7 @@ function App() {
               <button onClick={() => setSelectedExercise(null)} aria-label="Close"><X size={20} /></button>
             </div>
             <div className="technique-panel">
-              <ExerciseIllustration exercise={selectedExercise} />
+              <ExerciseMotion exercise={selectedExercise} />
               <DetailedMuscleMap exercise={selectedExercise} />
               <div className="technique-cues">
                 <strong>Technique cues</strong>

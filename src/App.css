@@ -37,6 +37,23 @@ main{padding:22px 16px 10px}.welcome{display:flex;align-items:center;justify-con
 .exercise-thumb{width:72px;height:52px;overflow:hidden;border-radius:10px;background:#23252c;flex:none}.exercise-thumb .exercise-illustration{width:72px;height:52px}
 .exercise-illustration{display:block;width:100%;height:150px;background:linear-gradient(145deg,#252830,#1a1c22);border-radius:14px}
 .technique-panel{display:grid;gap:10px;margin-bottom:14px}.technique-cues{border:1px solid #30323a;border-radius:14px;background:#22242b;padding:12px}.technique-cues>strong{font-size:13px}.technique-cues ol{margin:8px 0 0;padding-left:18px;color:#c7c9ce;font-size:12px}.technique-cues li+li{margin-top:5px}
+.motion-demo{overflow:hidden;border:1px solid #30323a;border-radius:15px;background:#181a20}
+.motion-toolbar{display:flex;align-items:center;justify-content:space-between;padding:11px 12px}
+.motion-toolbar>div{display:grid;gap:3px}.motion-toolbar strong{font-size:13px}.motion-toolbar span{font-size:10px;color:#92959e}
+.motion-toolbar button{height:32px;border:1px solid #454852;border-radius:9px;background:#252830;color:#f5f2eb;display:flex;align-items:center;gap:5px;padding:0 9px;font-size:11px}
+.motion-stage{display:block;width:100%;height:auto;max-height:230px;background:linear-gradient(145deg,#252830,#1a1c22)}
+.motion-floor{stroke:#555965;stroke-width:4;stroke-linecap:round}.motion-bar{stroke:#777b85;stroke-width:6;stroke-linecap:round}
+.motion-head{fill:#f5f2eb}.motion-body,.motion-limbs{fill:none;stroke:#f5f2eb;stroke-linecap:round;stroke-linejoin:round}
+.motion-body{stroke-width:14}.motion-limbs{stroke-width:9}.motion-target{opacity:.95;filter:drop-shadow(0 0 5px currentColor)}
+.motion-pose{opacity:0}.is-playing .pose-a{animation:pose-a 3.6s ease-in-out infinite}.is-playing .pose-b{animation:pose-b 3.6s ease-in-out infinite}
+.is-paused .pose-a{opacity:1}.is-paused .pose-b{opacity:0}
+.motion-caption{display:flex;align-items:center;gap:7px;margin:0;padding:9px 12px 11px;color:#bfc1c7;font-size:11px;line-height:1.45}
+.target-swatch{width:9px;height:9px;flex:none;border-radius:50%;box-shadow:0 0 9px currentColor}
+@keyframes pose-a{0%,43%{opacity:1}50%,93%{opacity:0}100%{opacity:1}}
+@keyframes pose-b{0%,43%{opacity:0}50%,93%{opacity:1}100%{opacity:0}}
+@keyframes muscle-pulse{50%{opacity:.55}}
+.is-playing .motion-hold .motion-target{animation:muscle-pulse 1.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.is-playing .pose-a,.is-playing .pose-b,.is-playing .motion-hold .motion-target{animation:none}.motion-pose.pose-a{opacity:1}.motion-pose.pose-b{opacity:0}}
 .detailed-map{border:1px solid #30323a;border-radius:14px;background:#181a20;padding:8px}.detailed-map svg{display:block;width:100%;height:auto}.map-view-label{fill:#92959e;font-size:9px;font-weight:800;letter-spacing:1px}
 .target-tags{display:flex;flex-wrap:wrap;gap:5px;padding:0 4px 4px}.target-tags span{border:1px solid;border-radius:999px;padding:4px 7px;font-size:10px;font-weight:700}
 .round-hint{margin:0 0 10px;color:#a7a9b1;font-size:12px}
