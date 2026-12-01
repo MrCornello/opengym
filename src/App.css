@@ -11,6 +11,7 @@ main{padding:22px 16px 10px}.welcome{display:flex;align-items:center;justify-con
 .hero-copy{position:relative;z-index:2;padding:25px 22px}.status-dot{position:absolute;width:7px;height:7px;border-radius:50%;background:#54c6b1;left:22px;top:29px}
 .card-label{margin:0 0 16px 14px;color:#a7a9b1;font-size:10px;letter-spacing:.12em;font-weight:800}.hero-copy h2{margin:0 0 5px;font-size:28px}
 .exercise-count{margin:0 0 24px;color:#9c9fa7;font-size:13px}.start-button{height:44px;border:0;border-radius:12px;padding:0 16px;background:#ff5a36;color:#111217;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.start-button:disabled{opacity:.45;cursor:not-allowed}
 .exercise-count{display:flex;align-items:center;gap:6px}
 .finish-button,.discard-button{height:34px;border:1px solid #454852;border-radius:10px;padding:0 10px;background:#252830;color:#f5f2eb;font-weight:700;font-size:11px;display:inline-flex;align-items:center;gap:6px;margin:6px 4px 0 0}
 .finish-button:not(:disabled){background:#54c6b1;border-color:#54c6b1;color:#111217}.finish-button:disabled{opacity:.55}
@@ -67,4 +68,11 @@ main{padding:22px 16px 10px}.welcome{display:flex;align-items:center;justify-con
 .workout-sheet label{display:grid;gap:8px;color:#a7a9b1;font-size:12px}.workout-sheet input{height:44px;border:1px solid #343640;border-radius:12px;background:#111217;color:#f5f2eb;padding:0 12px;outline:0}
 .sheet-label{margin:18px 0 8px;color:#92959e;font-size:12px}.quick-exercises{display:grid;gap:7px}.quick-exercises button{height:48px;border:1px solid #30323a;border-radius:12px;background:#23252c;color:#f5f2eb;display:flex;align-items:center;gap:10px;padding:0 12px;text-align:left}
 .set-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.start-button.wide{width:100%}
+.warmup-sheet{display:grid;gap:12px}
+.warmup-sheet .sheet-head{margin-bottom:0}
+.pain-notice{border:1px solid rgba(255,107,74,.35);border-radius:13px;background:rgba(255,107,74,.08);padding:12px}
+.pain-notice strong{color:#ff987f;font-size:13px}.pain-notice p{margin:6px 0 0;color:#d0c3c0;font-size:12px;line-height:1.55}
+.workout-sheet .warmup-check{display:flex;align-items:flex-start;gap:10px;border:1px solid #343640;border-radius:12px;background:#22242b;padding:12px;color:#d6d7dc;font-size:12px;line-height:1.45}
+.workout-sheet .warmup-check input{width:18px;height:18px;flex:none;margin:0;accent-color:#ff5a36}
+.split-required{margin:0;color:#92959e;font-size:12px;line-height:1.5}
 @media(min-width:600px){body{background:#090a0d}.app-shell{box-shadow:0 0 60px rgba(0,0,0,.35)}}

@@ -47,6 +47,7 @@ function getStoredActiveWorkout(): ActiveWorkout | null {
       parsed !== null &&
       'name' in parsed &&
       typeof parsed.name === 'string' &&
+      parsed.name !== 'Full Body' &&
       'startedAt' in parsed &&
       typeof parsed.startedAt === 'string' &&
       Number.isFinite(Date.parse(parsed.startedAt)) &&
@@ -461,6 +462,9 @@ function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'history' | 'exercises'>('home')
   const [query, setQuery] = useState('')
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null)
+  const [warmupWorkoutName, setWarmupWorkoutName] = useState<string | null>(null)
+  const [warmupCompleted, setWarmupCompleted] = useState(false)
+  const [painStopAcknowledged, setPainStopAcknowledged] = useState(false)
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(getStoredActiveWorkout)
   const [sets, setSets] = useState({ reps: '10', seconds: '' })
   const [now, setNow] = useState(0)
@@ -502,10 +506,36 @@ function App() {
     : 0
   const canFinishWorkout = elapsedSeconds >= 30 * 60 && Boolean(activeWorkout?.sets.length)
   const dayStreak = getWorkoutStreak(workouts)
+  const highlightedMuscles = activeWorkout?.name === 'Push'
+    ? ['Chest', 'Shoulders', 'Arms'] as Exercise['muscle'][]
+    : activeWorkout?.name === 'Pull'
+      ? ['Back', 'Arms'] as Exercise['muscle'][]
+      : activeWorkout?.name === 'Legs & Core'
+        ? ['Core', 'Legs'] as Exercise['muscle'][]
+        : []
 
   function startWorkout(name: string) {
     if (activeWorkout) return
+    setWarmupCompleted(false)
+    setPainStopAcknowledged(false)
+    setWarmupWorkoutName(name)
+  }
+
+  function beginWorkout() {
+    if (!warmupWorkoutName || !warmupCompleted || !painStopAcknowledged || activeWorkout) return
+    const name = warmupWorkoutName
     setActiveWorkout({ name, startedAt: new Date().toISOString(), sets: [] })
+    setWarmupWorkoutName(null)
+  }
+
+  function cancelWarmup() {
+    setWarmupWorkoutName(null)
+    setWarmupCompleted(false)
+    setPainStopAcknowledged(false)
+  }
+
+  function scrollToPlans() {
+    document.getElementById('workout-plans')?.scrollIntoView({ behavior: 'smooth' })
   }
 
   function openExercise(exercise: Exercise) {
@@ -574,8 +604,8 @@ function App() {
               </div>
               <button
                 className="round-add"
-                onClick={() => activeWorkout ? setActiveTab('exercises') : startWorkout('Full Body')}
-                aria-label={activeWorkout ? 'Add exercise' : 'Start workout'}
+                onClick={() => activeWorkout ? setActiveTab('exercises') : scrollToPlans()}
+                aria-label={activeWorkout ? 'Add exercise' : 'Choose a workout split'}
               >
                 <Plus size={24} />
               </button>
@@ -584,8 +614,8 @@ function App() {
             <section className="hero-card">
               <div className="hero-copy">
                 <span className="status-dot" />
-                <p className="card-label">{activeWorkout ? 'WORKOUT IN PROGRESS' : "TODAY'S PROGRAM"}</p>
-                <h2>{activeWorkout?.name ?? 'Full Body'}</h2>
+                <p className="card-label">{activeWorkout ? 'WORKOUT IN PROGRESS' : 'CHOOSE A SPLIT'}</p>
+                <h2>{activeWorkout?.name ?? 'Train one focus at a time'}</h2>
                 {activeWorkout ? (
                   <>
                     <p className="exercise-count"><Clock3 size={15} /> {formatElapsed(elapsedSeconds)} elapsed · {activeWorkout.sets.length} rounds logged</p>
@@ -599,19 +629,19 @@ function App() {
                   </>
                 ) : (
                   <>
-                    <p className="exercise-count">30 min minimum · log 3–5 rounds per muscle</p>
-                    <button className="start-button" onClick={() => startWorkout('Full Body')}>
-                      <Dumbbell size={18} /> Start workout
+                    <p className="exercise-count">Push · Pull · Legs & Core</p>
+                    <button className="start-button" onClick={scrollToPlans}>
+                      <Dumbbell size={18} /> Choose a split
                     </button>
                   </>
                 )}
               </div>
               <div className="hero-map">
-                <MuscleMap active={['Chest', 'Back', 'Shoulders', 'Arms']} />
+                <MuscleMap active={highlightedMuscles} />
               </div>
             </section>
 
-            <section className="workout-programs">
+            <section className="workout-programs" id="workout-plans">
               <div className="section-header">
                 <h2>Workout plans</h2>
                 <button onClick={() => setActiveTab('exercises')}>All exercises <ChevronRight size={16} /></button>
@@ -753,6 +783,32 @@ function App() {
         </button>
       </nav>
 
+      {warmupWorkoutName && (
+        <div className="sheet-backdrop" onMouseDown={cancelWarmup}>
+          <section className="workout-sheet warmup-sheet" role="dialog" aria-modal="true" aria-labelledby="warmup-title" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="sheet-head">
+              <div><p className="eyebrow">BEFORE YOU TRAIN</p><h2 id="warmup-title">{warmupWorkoutName}</h2></div>
+              <button onClick={cancelWarmup} aria-label="Cancel workout"><X size={20} /></button>
+            </div>
+            <div className="pain-notice">
+              <strong>Warm up first</strong>
+              <p>You mentioned right shoulder and lower-back pain. Complete only stretches or warm-up movements cleared for you by a healthcare professional. If you haven’t been assessed or aren’t sure what’s safe, check with a clinician before training. Don’t push through pain; stop if it gets worse.</p>
+            </div>
+            <label className="warmup-check">
+              <input type="checkbox" checked={warmupCompleted} onChange={(event) => setWarmupCompleted(event.target.checked)} />
+              <span>I’ve completed stretching/warm-up that is safe for me.</span>
+            </label>
+            <label className="warmup-check">
+              <input type="checkbox" checked={painStopAcknowledged} onChange={(event) => setPainStopAcknowledged(event.target.checked)} />
+              <span>I’ll stop if my pain worsens during this workout.</span>
+            </label>
+            <button className="start-button wide" disabled={!warmupCompleted || !painStopAcknowledged} onClick={beginWorkout}>
+              <Dumbbell size={18} /> Start {warmupWorkoutName}
+            </button>
+          </section>
+        </div>
+      )}
+
       {selectedExercise && (
         <div className="sheet-backdrop" onMouseDown={() => setSelectedExercise(null)}>
           <section className="workout-sheet" onMouseDown={(event) => event.stopPropagation()}>
@@ -788,9 +844,7 @@ function App() {
                 </button>
               </>
             ) : (
-              <button className="start-button wide" onClick={() => startWorkout(`${selectedExercise.name} workout`)}>
-                <Dumbbell size={18} /> Start workout with this exercise
-              </button>
+              <p className="split-required">Choose a Push, Pull, or Legs &amp; Core split before adding this exercise to a workout.</p>
             )}
           </section>
         </div>
